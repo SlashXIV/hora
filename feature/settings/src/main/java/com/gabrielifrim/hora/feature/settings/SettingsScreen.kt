@@ -54,6 +54,7 @@ import com.gabrielifrim.hora.core.ui.component.ToggleRow
 import com.gabrielifrim.hora.core.ui.component.bleed
 import com.gabrielifrim.hora.core.ui.motion.rememberHaptics
 import com.gabrielifrim.hora.core.ui.theme.HoraTheme
+import com.gabrielifrim.hora.core.ui.theme.WidgetLook
 import java.time.DayOfWeek
 import java.time.LocalTime
 import com.gabrielifrim.hora.core.ui.component.TimePickerSheet
@@ -113,6 +114,7 @@ private fun SettingsContent(
                     options = listOf(R.string.theme_system, R.string.theme_midi, R.string.theme_nocturne),
                     selected = settings.theme.ordinal,
                 ) { i -> haptics.tick(); update { it.copy(theme = ThemePreference.entries[i]) } }
+                WidgetLookChoice(onPicked = haptics::tick)
                 Choice(
                     options = listOf(R.string.motion_expressive, R.string.motion_calm),
                     selected = settings.motion.ordinal,
@@ -246,6 +248,23 @@ private fun Choice(
         if (label != null) HoraText(label, style = HoraTheme.type.body)
         SegmentedChoice(options.map { stringResource(it) }, selected, onSelect)
         if (hint != null) HoraText(hint, style = HoraTheme.type.bodySmall, color = HoraTheme.colors.ink2)
+    }
+}
+
+/** Fond des widgets : propre au téléphone, il vit dans les préférences (voir [WidgetLook]). */
+@Composable
+private fun WidgetLookChoice(onPicked: () -> Unit) {
+    val context = LocalContext.current
+    var current by remember { mutableStateOf(WidgetLook.read(context)) }
+    Choice(
+        options = listOf(R.string.widget_look_glass, R.string.widget_look_wallpaper, R.string.widget_look_palette),
+        selected = current.ordinal,
+        label = stringResource(R.string.widget_look),
+        hint = stringResource(R.string.widget_look_hint),
+    ) { i ->
+        onPicked()
+        current = WidgetLook.entries[i]
+        WidgetLook.write(context, current)
     }
 }
 

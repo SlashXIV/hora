@@ -6,6 +6,11 @@
     <string name="theme_system">Système</string>
     <string name="theme_midi">Midi</string>
     <string name="theme_nocturne">Nocturne</string>
+    <string name="widget_look">Fond des widgets</string>
+    <string name="widget_look_glass">Verre</string>
+    <string name="widget_look_wallpaper">Fond d’écran</string>
+    <string name="widget_look_palette">Palette</string>
+    <string name="widget_look_hint">Verre laisse voir le fond d’écran. Fond d’écran reprend ses couleurs (Android 12 et plus). Palette suit le thème choisi au-dessus.</string>
     <string name="motion">Ambiance</string>
     <string name="motion_expressive">Expressive</string>
     <string name="motion_calm">Sobre</string>
@@ -112,9 +117,9 @@
         <item quantity="other">%d tâches importées comme événements sur la journée.</item>
     </plurals>
     <plurals name="import_replacing">
-        <item quantity="one">%d événement est déjà dans Hora : il sera remplacé par la version du fichier.</item>
-        <item quantity="many">%d événements sont déjà dans Hora : ils seront remplacés par la version du fichier.</item>
-        <item quantity="other">%d événements sont déjà dans Hora : ils seront remplacés par la version du fichier.</item>
+        <item quantity="one">%d événement est déjà dans Hora : il sera remplacé par la version du fichier.</item>
+        <item quantity="many">%d événements sont déjà dans Hora : ils seront remplacés par la version du fichier.</item>
+        <item quantity="other">%d événements sont déjà dans Hora : ils seront remplacés par la version du fichier.</item>
     </plurals>
     <plurals name="import_skipped">
         <item quantity="one">%d élément sans date ou annulé, laissé de côté.</item>

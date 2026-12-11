@@ -16,6 +16,7 @@ import android.content.IntentFilter
 import android.os.Process
 import android.os.UserManager
 import androidx.core.content.ContextCompat
+import com.gabrielifrim.hora.core.ui.theme.WidgetLook
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -78,7 +79,7 @@ class HoraApplication : Application() {
         scope.launch { settings.settings.map { it.place to it.prayer }.distinctUntilChanged().debounce(500).collect { prayers.run() } }
         // Le résumé du lendemain suit son heure ; armé aussi au lancement.
         scope.launch { settings.settings.map { it.digest }.distinctUntilChanged().collect { digest.run() } }
-        // Les widgets suivent les événements (d'Hora et d'Android) et les réglages (palette, format des heures) ; redessiné aussi au lancement.
-        scope.launch { merge(store.changes, settings.settings.map { }, device.agendas.map { }).debounce(500).collect { widgets.update() } }
+        // Les widgets suivent les événements (d'Hora et d'Android), les réglages (palette, format des heures) et leur fond ; redessiné aussi au lancement.
+        scope.launch { merge(store.changes, settings.settings.map { }, device.agendas.map { }, WidgetLook.changes(this@HoraApplication).map { }).debounce(500).collect { widgets.update() } }
     }
 }

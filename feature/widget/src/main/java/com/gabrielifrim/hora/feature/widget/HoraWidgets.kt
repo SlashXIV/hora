@@ -42,7 +42,9 @@ import com.gabrielifrim.hora.core.ui.text.colorKeyOf
 import com.gabrielifrim.hora.core.ui.text.formatsFor
 import com.gabrielifrim.hora.core.ui.theme.AgendaShape
 import com.gabrielifrim.hora.core.ui.theme.HoraColors
+import com.gabrielifrim.hora.core.ui.theme.WidgetLook
 import com.gabrielifrim.hora.core.ui.theme.paletteFor
+import kotlin.math.roundToInt
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
@@ -87,7 +89,7 @@ class HoraWidgets @Inject constructor(
         val formats = formatsFor(user, locale, DateFormat.is24HourFormat(context))
         val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         // shortcut: en « Système », la palette est lue au redessin ; passer en sombre ne redessine qu'au prochain changement. Couleurs « night » des ressources si ça gêne.
-        val colors = paletteFor(user.theme, night)
+        val colors = WidgetLook.colors(context, WidgetLook.read(context), paletteFor(user.theme, night))
         val agendas = combine(agendaRepository.agendas, almanac.agendas, device.agendas) { a, b, c -> (a + b + c).associateBy { it.id } }.first()
         val list = combine(events.eventsBetween(today, today.plusDays(31), zone), almanac.eventsBetween(today, today, zone), device.eventsBetween(today, today.plusDays(31), zone)) { a, b, c -> a + b + c }.first()
         val content = TodayContent.of(list, now, zone)
@@ -132,7 +134,7 @@ class HoraWidgets @Inject constructor(
     ): RemoteViews {
         val ink2 = colors.ink2.toArgb()
         val views = RemoteViews(context.packageName, R.layout.widget_prayers)
-        views.setInt(R.id.prayers_bg, "setColorFilter", colors.background.toArgb())
+        background(views, R.id.prayers_bg, colors)
         views.setOnClickPendingIntent(R.id.prayers_root, PendingIntent.getActivity(context, 0, launcher.openApp(context), PendingIntent.FLAG_IMMUTABLE))
         views.setTextColor(R.id.prayers_eyebrow, ink2)
         views.setTextColor(R.id.prayers_hijri, ink2)
@@ -216,7 +218,7 @@ class HoraWidgets @Inject constructor(
         val ink = colors.ink.toArgb()
         val ink2 = colors.ink2.toArgb()
         val views = RemoteViews(context.packageName, R.layout.widget_today)
-        views.setInt(R.id.widget_bg, "setColorFilter", colors.background.toArgb())
+        background(views, R.id.widget_bg, colors)
         views.setInt(R.id.widget_rule, "setColorFilter", colors.rule.toArgb())
         views.setTextViewText(R.id.widget_eyebrow, context.getString(R.string.widget_eyebrow, formats.weekday(today), formats.week(today)))
         views.setTextColor(R.id.widget_eyebrow, ink2)
@@ -273,6 +275,12 @@ class HoraWidgets @Inject constructor(
         views.setTextViewText(R.id.widget_empty, context.getString(R.string.widget_nothing_left))
         views.setTextColor(R.id.widget_empty, ink2)
         return views
+    }
+
+    /** Le fond blanc teinté, puis rendu translucide selon l'alpha du fond (le verre seulement). */
+    private fun background(views: RemoteViews, id: Int, colors: HoraColors) {
+        views.setInt(id, "setColorFilter", colors.background.copy(alpha = 1f).toArgb())
+        views.setInt(id, "setImageAlpha", (colors.background.alpha * 255).roundToInt())
     }
 
     private fun openEvent(e: Event): PendingIntent = PendingIntent.getActivity(

@@ -110,7 +110,7 @@ fun SegmentedChoice(
                     Box(
                         Modifier
                             .weight(1f)
-                            .defaultMinSize(minHeight = 42.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .fillMaxHeight()
                             .clip(Pill)
                             .then(if (selected) Modifier.background(colors.ink) else Modifier)

@@ -18,7 +18,7 @@ import com.gabrielifrim.hora.core.ui.motion.RisingText
 import com.gabrielifrim.hora.core.ui.theme.HoraTheme
 
 /**
- * En-tête d'écran : une petite ligne de contexte, puis le titre en Fraunces. Il
+ * En-tête d’écran : le titre en Fraunces, puis une petite ligne de contexte. Il
  * remplace la barre d'application Material.
  *
  * @param poster grand titre d'affiche (une date) plutôt qu'un titre de section.
@@ -27,7 +27,7 @@ import com.gabrielifrim.hora.core.ui.theme.HoraTheme
 fun PageHeader(
     title: String,
     modifier: Modifier = Modifier,
-    eyebrow: String? = null,
+    subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     backLabel: String? = null,
     poster: Boolean = false,
@@ -48,13 +48,14 @@ fun PageHeader(
             Row(content = actions)
         }
         Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (eyebrow != null) Eyebrow(eyebrow)
             RisingText(
                 text = title,
                 style = if (poster) HoraTheme.type.poster else HoraTheme.type.heading.copy(fontSize = HoraTheme.type.heading.fontSize * 1.3f),
                 color = HoraTheme.colors.ink,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // Sous le titre, jamais au-dessus (DESIGN.md §3 bis).
+            if (subtitle != null) HoraText(subtitle, style = HoraTheme.type.bodySmall, color = HoraTheme.colors.ink2)
         }
     }
 }

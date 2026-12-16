@@ -114,7 +114,7 @@ fun TodayScreen(
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         PageHeader(
             title = formats.dayMonth(today),
-            eyebrow = stringResource(R.string.today_eyebrow, formats.weekday(today), formats.week(today)),
+            subtitle = stringResource(R.string.today_eyebrow, formats.weekday(today), formats.week(today)),
             poster = true,
             actions = {
                 IconAction(HoraIcons.Add, stringResource(R.string.new_event), onClick = { onCreate(today) }, onLongClick = onQuick, onLongClickLabel = stringResource(UiR.string.quick_title))

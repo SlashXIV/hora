@@ -2,7 +2,6 @@ package com.gabrielifrim.hora.feature.calendar
 
 import com.gabrielifrim.hora.core.ui.component.FitText
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,18 +10,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -110,12 +109,14 @@ private fun DayCell(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
-            if (isToday) {
-                // Aujourd'hui : un disque d'encre et son ombre de cadran, portée en bas à droite.
-                Box(Modifier.size(26.dp).offset(2.dp, 2.dp).background(colors.shadow, CircleShape))
-                Box(Modifier.size(26.dp).background(colors.ink, CircleShape))
-            }
+        // Aujourd'hui : un disque d'encre et son ombre de cadran, portée en bas à droite. Le disque
+        // suit le chiffre : à 200 %, un disque fixe laissait déborder « 16 ».
+        val disc = if (isToday) Modifier.drawBehind {
+            val r = size.maxDimension / 2
+            drawCircle(colors.shadow, r, center + Offset(2.dp.toPx(), 2.dp.toPx()))
+            drawCircle(colors.ink, r)
+        } else Modifier
+        Box(Modifier.defaultMinSize(26.dp, 26.dp).then(disc).padding(horizontal = 3.dp), contentAlignment = Alignment.Center) {
             FitText(
                 day.dayOfMonth.toString(),
                 style = HoraTheme.type.hour,

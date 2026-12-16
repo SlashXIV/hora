@@ -1,5 +1,7 @@
 package com.gabrielifrim.hora.feature.calendar
 
+import android.content.Context
+import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gabrielifrim.hora.core.domain.model.Agenda
@@ -11,11 +13,11 @@ import com.gabrielifrim.hora.core.domain.repository.EventRepository
 import com.gabrielifrim.hora.core.domain.repository.SettingsRepository
 import com.gabrielifrim.hora.core.domain.model.Plage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -35,6 +37,7 @@ class CalendarViewModel @Inject constructor(
     private val almanac: AlmanacRepository,
     private val device: DeviceCalendarRepository,
     settings: SettingsRepository,
+    @ApplicationContext context: Context,
 ) : ViewModel() {
 
     val plages: StateFlow<List<Plage>> = settings.settings.map { it.plages }
@@ -44,9 +47,20 @@ class CalendarViewModel @Inject constructor(
         .map { list -> list.associateBy { it.id } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /** Vue affichée et jour de référence : ils survivent au passage par un autre onglet. */
-    val mode = MutableStateFlow(CalendarMode.MONTH)
-    val anchor = MutableStateFlow(LocalDate.now())
+    // La dernière vue choisie est propre au téléphone : préférences, pas la base (comme le fond des widgets).
+    private val prefs = context.getSharedPreferences("calendar", Context.MODE_PRIVATE)
+
+    /** Vue affichée, jour de référence et chemin des ouvertures : ils survivent au passage par un autre onglet. */
+    val navigation = CalendarNavigation(
+        prefs.getString(KEY_MODE, null)?.let { name -> CalendarMode.entries.firstOrNull { it.name == name } } ?: CalendarMode.MONTH,
+        LocalDate.now(),
+    )
+
+    /** Vue choisie dans la barre : elle sera celle de la prochaine ouverture de l'agenda. */
+    fun choose(mode: CalendarMode, anchor: LocalDate) {
+        navigation.choose(mode, anchor)
+        prefs.edit { putString(KEY_MODE, mode.name) }
+    }
 
     /** Les événements, les agendas calculés visibles (fériés, fêtes…) et ceux d'Android. */
     fun events(first: LocalDate, last: LocalDate, zone: ZoneId): Flow<List<Event>> =
@@ -61,3 +75,5 @@ class CalendarViewModel @Inject constructor(
 
     fun search(query: String): Flow<List<Event>> = combine(eventRepository.search(query), device.search(query)) { a, b -> a + b }
 }
+
+private const val KEY_MODE = "mode"

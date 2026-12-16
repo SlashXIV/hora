@@ -1,6 +1,7 @@
 package com.gabrielifrim.hora.feature.calendar
 
 import com.gabrielifrim.hora.core.ui.R as UiR
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gabrielifrim.hora.core.ui.component.ButtonStyle
-import com.gabrielifrim.hora.core.ui.component.Eyebrow
 import com.gabrielifrim.hora.core.ui.component.HoraButton
 import com.gabrielifrim.hora.core.ui.component.HoraIcons
 import com.gabrielifrim.hora.core.ui.component.HoraText
@@ -57,13 +57,18 @@ fun CalendarScreen(
     modifier: Modifier = Modifier,
     viewModel: CalendarViewModel = hiltViewModel(),
 ) {
-    val mode by viewModel.mode.collectAsStateWithLifecycle()
-    val anchor by viewModel.anchor.collectAsStateWithLifecycle()
+    val navigation = viewModel.navigation
+    val mode by navigation.mode.collectAsStateWithLifecycle()
+    val anchor by navigation.anchor.collectAsStateWithLifecycle()
+    val trail by navigation.trail.collectAsStateWithLifecycle()
     val agendas by viewModel.agendas.collectAsStateWithLifecycle()
     val formats = rememberFormats()
     val zone = ZoneId.systemDefault()
     val haptics = rememberHaptics()
     val today = LocalDate.now()
+
+    // Retour remonte les ouvertures (mois → jour) avant de quitter l'agenda.
+    BackHandler(enabled = trail.isNotEmpty()) { haptics.tick(); navigation.up() }
 
     Column(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
         // Le pager repart de la page centrale à chaque changement de vue ou de jour de référence.
@@ -81,8 +86,9 @@ fun CalendarScreen(
                 formats = formats,
                 onPrevious = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
                 onNext = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-                onToday = { viewModel.anchor.value = today; if (anchor == today) scope.launch { pager.animateScrollToPage(CENTER) } },
-                onAdd = { onCreate(if (mode == CalendarMode.DAY) shown else today, null) },
+                onToday = { navigation.goTo(today); if (anchor == today) scope.launch { pager.animateScrollToPage(CENTER) } },
+                // Sur une autre période qu'aujourd'hui, le nouvel événement part du premier jour affiché.
+                onAdd = { onCreate(if (contains(mode, shown, today)) today else shown, null) },
                 onQuick = onQuick,
             )
             Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
@@ -93,8 +99,7 @@ fun CalendarScreen(
                     onSelect = { i ->
                         haptics.tick()
                         // Si la période affichée contient aujourd'hui, la nouvelle vue s'ouvre sur aujourd'hui.
-                        viewModel.anchor.value = if (contains(mode, shown, today)) today else shown
-                        viewModel.mode.value = CalendarMode.entries[i]
+                        viewModel.choose(CalendarMode.entries[i], if (contains(mode, shown, today)) today else shown)
                     },
                 )
             }
@@ -109,20 +114,20 @@ fun CalendarScreen(
                     when (mode) {
                         CalendarMode.MONTH -> MonthPage(
                             viewModel, YearMonth.from(date), agendas, zone, formats,
-                            onDay = { d -> haptics.tick(); viewModel.anchor.value = d; viewModel.mode.value = CalendarMode.DAY },
+                            onDay = { d -> haptics.tick(); navigation.open(CalendarMode.DAY, d, date) },
                         )
                         CalendarMode.YEAR -> YearPage(
                             viewModel, date.year, zone, formats,
-                            onMonth = { d -> haptics.tick(); viewModel.anchor.value = d; viewModel.mode.value = CalendarMode.MONTH },
-                            onDay = { d -> haptics.tick(); viewModel.anchor.value = d; viewModel.mode.value = CalendarMode.DAY },
+                            onMonth = { d -> haptics.tick(); navigation.open(CalendarMode.MONTH, d, date) },
+                            onDay = { d -> haptics.tick(); navigation.open(CalendarMode.DAY, d, date) },
                         )
                         CalendarMode.THREE_DAYS -> HourGridPage(
                             viewModel, days = (0L until 3L).map { date.plusDays(it) }, agendas, zone, formats, onOpenEvent, onCreate,
-                            onDay = { d -> haptics.tick(); viewModel.anchor.value = d; viewModel.mode.value = CalendarMode.DAY },
+                            onDay = { d -> haptics.tick(); navigation.open(CalendarMode.DAY, d, date) },
                         )
                         CalendarMode.WEEK -> HourGridPage(
                             viewModel, days = (0L until 7L).map { date.plusDays(it) }, agendas, zone, formats, onOpenEvent, onCreate,
-                            onDay = { d -> haptics.tick(); viewModel.anchor.value = d; viewModel.mode.value = CalendarMode.DAY },
+                            onDay = { d -> haptics.tick(); navigation.open(CalendarMode.DAY, d, date) },
                         )
                         else -> HourGridPage(viewModel, days = listOf(date), agendas, zone, formats, onOpenEvent, onCreate, onDay = null)
                     }
@@ -143,7 +148,7 @@ private fun Header(
     onAdd: () -> Unit,
     onQuick: () -> Unit,
 ) {
-    val (eyebrow, title) = when (mode) {
+    val (subtitle, title) = when (mode) {
         CalendarMode.DAY -> stringResource(R.string.week_number, formats.week(shown)) to formats.dayLong(shown)
         CalendarMode.THREE_DAYS -> stringResource(R.string.week_number, formats.week(shown)) to
             stringResource(R.string.week_span, formats.dayShort(shown), formats.dayShort(shown.plusDays(2)))
@@ -155,8 +160,8 @@ private fun Header(
     // Titre sur toute la largeur, commandes en dessous : à 200 %, côte à côte, le
     // titre n'avait plus qu'une lettre par ligne.
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp)) {
-        Eyebrow(eyebrow)
         HoraText(title, style = HoraTheme.type.heading.copy(fontSize = HoraTheme.type.heading.fontSize * 1.2f), modifier = Modifier.semantics { heading() })
+        HoraText(subtitle, style = HoraTheme.type.bodySmall, color = HoraTheme.colors.ink2)
     }
     Row(
         Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, bottom = 4.dp),
